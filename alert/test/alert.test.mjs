@@ -1,7 +1,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAlerter } from '../src/alert.mjs';
+import { createAlerter, evaluateCertExpiry } from '../src/alert.mjs';
+
+const DAY = 86400000;
 
 function clock() { let t = 0; return { now: () => t, tick: (ms) => { t += ms; } }; }
 
@@ -56,4 +58,29 @@ test('未超时保持原级', () => {
   const a = createAlerter({ now: c.now });
   a.fire({ name: 'cpu' });
   assert.equal(a.escalate({ name: 'cpu' }), 'normal');
+});
+
+// —— 证书到期告警：只看剩余天数，解析失败按最保守假设 ——
+test('剩余天数小于阈值才告警', () => {
+  const r = evaluateCertExpiry({ days: 10, aheadDays: 30 });
+  assert.equal(r.alert, true);
+});
+test('剩余天数大于阈值不告警', () => {
+  const r = evaluateCertExpiry({ days: 100, aheadDays: 30 });
+  assert.equal(r.alert, false);
+});
+test('已经过期也算告警', () => {
+  const r = evaluateCertExpiry({ days: -1, aheadDays: 30 });
+  assert.equal(r.alert, true);
+  assert.equal(r.expired, true);
+});
+test('拿不到剩余天数按最保守假设告警', () => {
+  const r = evaluateCertExpiry({});
+  assert.equal(r.parsed, false);
+  assert.equal(r.failSafe, true);
+  assert.equal(r.alert, true);
+});
+test('解析失败按最保守假设告警', () => {
+  const r = evaluateCertExpiry({ days: 0, parsed: false });
+  assert.equal(r.alert, true);
 });

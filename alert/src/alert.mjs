@@ -1,5 +1,15 @@
 
-// 告警：抑制、聚合、静默期、升级
+// 告警：抑制、聚合、静默期、升级、证书到期判定
+
+// 到期判定只认 notAfter 算出的剩余天数；解析失败在上游会转成 days=0，
+// 这里再兜一层：拿不到天数就按“快过期”处理，宁可早报也不漏报。
+export function evaluateCertExpiry({ days, notAfterMs = null, parsed = true, aheadDays = 30 } = {}) {
+  if (!Number.isFinite(days)) {
+    return { ok: false, parsed: false, failSafe: true, alert: true, days: 0, notAfterMs: null, aheadDays };
+  }
+  return { ok: true, parsed, failSafe: false, alert: days <= aheadDays, expired: days < 0, days, notAfterMs, aheadDays };
+}
+
 export function createAlerter({ dedupeMs = 60000, now = () => Date.now() } = {}) {
   const recent = new Map();
   const silenced = new Set();
