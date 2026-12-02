@@ -1,5 +1,13 @@
 {
   "name": "mini-infra-lab",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "test:config": "node --test config/",
+    "bench:config": "node bench/config-delivery-sim.mjs",
+    "bench:delivery": "node bench/delivery-mode-compare.mjs",
+    "bench:binding": "node bench/release-binding-sim.mjs",
+    "bench:all": "node bench/config-delivery-sim.mjs && node bench/delivery-mode-compare.mjs && node bench/release-binding-sim.mjs"
+  }
 }
