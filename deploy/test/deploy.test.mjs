@@ -48,3 +48,33 @@ test('就绪不足回滚', () => {
 test('健康则不回滚', () => {
   assert.equal(shouldRollback({ errorRate: 0, readyCount: 5, desired: 5 }).rollback, false);
 });
+
+import { compareStrategies } from '../src/deploy.mjs';
+
+test('并行部署不可用时长更短', () => {
+  const rows = compareStrategies({ instances: 10, batchSize: 5, drainMs: 1000, stopMs: 1000, startMs: 5000, cutoverMs: 200 });
+  assert.equal(rows[0].strategy, 'parallel');
+  assert.equal(rows[0].unavailableMs, 2 * 200);
+  assert.equal(rows[1].unavailableMs, 2 * (1000 + 1000 + 5000 + 200));
+});
+test('原地替换不占额外资源', () => {
+  const rows = compareStrategies({ instances: 10, batchSize: 5, startMs: 5000, cutoverMs: 200 });
+  const inPlace = rows.find((r) => r.strategy === 'in_place');
+  assert.equal(inPlace.extraResourceInstanceMs, 0);
+  const parallel = rows.find((r) => r.strategy === 'parallel');
+  assert.ok(parallel.extraResourceInstanceMs > 0);
+});
+test('原地替换那批实例在切换期间全丢', () => {
+  const rows = compareStrategies({ instances: 10, batchSize: 5, startMs: 5000, cutoverMs: 200 });
+  const inPlace = rows.find((r) => r.strategy === 'in_place');
+  assert.equal(inPlace.peakLostCapacity, 0.5);
+  assert.equal(inPlace.coexists, false);
+});
+test('排序依次看不可用时长、资源占用', () => {
+  // 两边不可用都为 0 时，省资源的一方胜出
+  const rows = compareStrategies({ instances: 4, batchSize: 4, startMs: 0, cutoverMs: 0, teardownMs: 0 });
+  assert.equal(rows[0].strategy, 'in_place');
+});
+test('非法参数返回空', () => {
+  assert.deepEqual(compareStrategies({ instances: 0 }), []);
+});
