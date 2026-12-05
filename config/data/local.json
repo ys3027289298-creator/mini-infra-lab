@@ -1,0 +1,4 @@
+{
+  "server.port": 3100,
+  "log.level": "debug"
+}

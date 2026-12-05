@@ -1,0 +1,11 @@
+{
+  "db.host": "new-db.internal",
+  "db.port": 5432,
+  "db.name": "mini_infra",
+  "db.user": "app",
+  "db.password": "default-db-password",
+  "log.level": "info",
+  "log.file": "logs/app.log",
+  "server.port": 3000,
+  "feature.rollout": true
+}
