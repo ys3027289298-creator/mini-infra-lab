@@ -1,0 +1,436 @@
+{
+  "meta": {
+    "task": "ratelimit-multidim-distributed-windows",
+    "seed": 20261206,
+    "tolerance": 0.2,
+    "generatedBy": "ratelimit/src/scenario.mjs"
+  },
+  "headline": {
+    "dimensionCount": 3,
+    "dimensionNames": [
+      "user",
+      "ip",
+      "endpoint"
+    ],
+    "globalConfiguredLimit": 100,
+    "instanceCount": 8,
+    "naiveLocalPerWindowAllowance": 800,
+    "naiveOverprovisionFactor": 8,
+    "incidentWorstCaseAllowance": 1600,
+    "fixedWindowBoundaryBurstFactor": 2,
+    "slidingWindowBoundaryBurstFactor": 1,
+    "chosenWindowType": "sliding",
+    "fixedWindowBoundaryBurst": 20,
+    "slidingWindowBoundaryBurst": 10,
+    "replayRejectionsRun1": 496,
+    "replayRejectionsRun2": 496,
+    "replayIdentical": true,
+    "tolerance": 0.2
+  },
+  "spec": {
+    "dimensions": [
+      "user",
+      "ip",
+      "endpoint"
+    ],
+    "dimensionRule": "allow_iff_all_dimension_counts_within_limit",
+    "principalFallback": "user-id primary; source-ip fallback when anonymous",
+    "dimWindowMs": 60000,
+    "clusterWindowMs": 10000,
+    "story": {
+      "globalLimit": 100,
+      "instances": 8,
+      "scaleInstances": 16,
+      "configLimitAsPerInstance": 100,
+      "oldFrozenShareAt8": 13,
+      "natOfficeUsers": 60,
+      "natOfficeEgressIps": 2,
+      "natCampusUsers": 80,
+      "brushAccounts": 48,
+      "brushProxyIps": 16,
+      "brushRequestsPerAccount": 12,
+      "userLimit": 20,
+      "ipLimitMulti": 400,
+      "endpointFeedLimit": 600,
+      "ipLimitLegacy": 120
+    }
+  },
+  "conclusions": {
+    "dimensions": {
+      "count": 3,
+      "names": [
+        "user",
+        "ip",
+        "endpoint"
+      ],
+      "measured": {
+        "legacyIpOnlyNormalRejects": 560,
+        "legacyIpOnlyBrushRejects": 0,
+        "userOnlyBrushRejects": 0,
+        "multiNormalFalseRejects": 0,
+        "multiBrushRejects": 496,
+        "multiBrushRejectRate": 0.861111
+      }
+    },
+    "globalQuota": {
+      "configuredGlobalLimit": 100,
+      "instances": 8,
+      "naiveLocalEffectiveAllowance": 800,
+      "naiveOverprovisionFactor": 8,
+      "fixedBoundaryWorstCaseAllowance": 1600,
+      "recommended": "shared-counter",
+      "alternative": "dynamic-largest-remainder-split",
+      "dynamicSplitAt8": {
+        "globalLimit": 100,
+        "instanceCount": 8,
+        "ideal": 12.5,
+        "remainder": 4,
+        "quotas": {
+          "i0": 13,
+          "i1": 13,
+          "i2": 13,
+          "i3": 13,
+          "i4": 12,
+          "i5": 12,
+          "i6": 12,
+          "i7": 12
+        },
+        "sum": 100,
+        "maxRelError": 0.04
+      },
+      "dynamicSplitAt16": {
+        "globalLimit": 100,
+        "instanceCount": 16,
+        "ideal": 6.25,
+        "remainder": 4,
+        "quotas": {
+          "i0": 7,
+          "i1": 7,
+          "i10": 7,
+          "i11": 7,
+          "i12": 6,
+          "i13": 6,
+          "i14": 6,
+          "i15": 6,
+          "i2": 6,
+          "i3": 6,
+          "i4": 6,
+          "i5": 6,
+          "i6": 6,
+          "i7": 6,
+          "i8": 6,
+          "i9": 6
+        },
+        "sum": 100,
+        "maxRelError": 0.12
+      },
+      "sharedMeasuredAllowance": 100,
+      "staleFrozenAfterScaleAllowance": 208,
+      "toleranceSweepMaxRelError": 0.15000000000000005
+    },
+    "window": {
+      "chosen": "sliding",
+      "contrastLimit": 10,
+      "fixedBoundaryAdmissions": 20,
+      "fixedBoundaryBurstFactor": 2,
+      "slidingBoundaryAdmissions": 10,
+      "slidingBoundaryBurstFactor": 1,
+      "tradeoff": "fixed=simple but up to 2x at boundary; sliding=exact but stores every hit timestamp"
+    }
+  },
+  "experiments": {
+    "incidentTraceSize": 1496,
+    "dimension": {
+      "legacyIpOnly": {
+        "stats": {
+          "normalTotal": 920,
+          "normalReject": 560,
+          "brushTotal": 576,
+          "brushReject": 0,
+          "totalReject": 560,
+          "reasonCounts": {
+            "ip": 560
+          },
+          "normalFalseRejectRate": 0.6086956521739131,
+          "brushRejectRate": 0
+        }
+      },
+      "userOnly": {
+        "stats": {
+          "normalTotal": 920,
+          "normalReject": 0,
+          "brushTotal": 576,
+          "brushReject": 0,
+          "totalReject": 0,
+          "reasonCounts": {},
+          "normalFalseRejectRate": 0,
+          "brushRejectRate": 0
+        }
+      },
+      "multi": {
+        "stats": {
+          "normalTotal": 920,
+          "normalReject": 0,
+          "brushTotal": 576,
+          "brushReject": 496,
+          "totalReject": 496,
+          "reasonCounts": {
+            "endpoint": 496
+          },
+          "normalFalseRejectRate": 0,
+          "brushRejectRate": 0.8611111111111112
+        }
+      },
+      "replay": {
+        "run1Rejections": 496,
+        "run2Rejections": 496,
+        "identicalDecisions": true,
+        "identicalRejectionCounts": true
+      },
+      "andSemantics": {
+        "firstAllowed": true,
+        "secondRejectedByUser": true,
+        "rejectedRequestNotRecordedInIp": true,
+        "rejectedRequestNotRecordedInEndpoint": true
+      },
+      "resolution": {
+        "authenticated": [
+          {
+            "dim": "user",
+            "key": "u:bob"
+          },
+          {
+            "dim": "ip",
+            "key": "ip:2.2.2.2"
+          },
+          {
+            "dim": "endpoint",
+            "key": "ep:/api/x"
+          }
+        ],
+        "anonymous": [
+          {
+            "dim": "user",
+            "key": "anon:3.3.3.3"
+          },
+          {
+            "dim": "ip",
+            "key": "ip:3.3.3.3"
+          },
+          {
+            "dim": "endpoint",
+            "key": "ep:/api/y"
+          }
+        ]
+      }
+    },
+    "allocation": {
+      "naive": {
+        "admitted": 800,
+        "rejected": 400,
+        "effectiveLimit": 800
+      },
+      "split8": {
+        "admitted": 100,
+        "plan": {
+          "globalLimit": 100,
+          "instanceCount": 8,
+          "ideal": 12.5,
+          "remainder": 4,
+          "quotas": {
+            "i0": 13,
+            "i1": 13,
+            "i2": 13,
+            "i3": 13,
+            "i4": 12,
+            "i5": 12,
+            "i6": 12,
+            "i7": 12
+          },
+          "sum": 100,
+          "maxRelError": 0.04
+        }
+      },
+      "shared": {
+        "admitted": 100,
+        "rejected": 1100
+      },
+      "split16": {
+        "admitted": 100,
+        "plan": {
+          "globalLimit": 100,
+          "instanceCount": 16,
+          "ideal": 6.25,
+          "remainder": 4,
+          "quotas": {
+            "i0": 7,
+            "i1": 7,
+            "i10": 7,
+            "i11": 7,
+            "i12": 6,
+            "i13": 6,
+            "i14": 6,
+            "i15": 6,
+            "i2": 6,
+            "i3": 6,
+            "i4": 6,
+            "i5": 6,
+            "i6": 6,
+            "i7": 6,
+            "i8": 6,
+            "i9": 6
+          },
+          "sum": 100,
+          "maxRelError": 0.12
+        }
+      },
+      "staleAfterScale": {
+        "admitted": 208,
+        "rejected": 2192,
+        "perInstance": 13,
+        "instances": 16
+      },
+      "combinedFixedBoundary": {
+        "perInstance": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "total": 1600
+      },
+      "toleranceSweep": {
+        "cases": 229,
+        "maxRelError": 0.15000000000000005,
+        "withinTolerance": true
+      }
+    },
+    "window": {
+      "limit": 10,
+      "windowMs": 1000,
+      "boundaryAt": 1000,
+      "fixed": {
+        "admitted": 20,
+        "factor": 2
+      },
+      "sliding": {
+        "admitted": 10,
+        "factor": 1
+      },
+      "chosen": "sliding"
+    }
+  },
+  "replay": {
+    "run1Rejections": 496,
+    "run2Rejections": 496,
+    "identicalDecisions": true,
+    "identicalRejectionCounts": true
+  },
+  "checks": [
+    {
+      "name": "dimensions-都是三个且为 user/ip/endpoint",
+      "ok": true,
+      "detail": "user,ip,endpoint"
+    },
+    {
+      "name": "维度解析-登录用用户标识",
+      "ok": true,
+      "detail": "[{\"dim\":\"user\",\"key\":\"u:bob\"},{\"dim\":\"ip\",\"key\":\"ip:2.2.2.2\"},{\"dim\":\"endpoint\",\"key\":\"ep:/api/x\"}]"
+    },
+    {
+      "name": "维度解析-未登录 user 维度回退 IP 且接口去 query",
+      "ok": true,
+      "detail": "[{\"dim\":\"user\",\"key\":\"anon:3.3.3.3\"},{\"dim\":\"ip\",\"key\":\"ip:3.3.3.3\"},{\"dim\":\"endpoint\",\"key\":\"ep:/api/y\"}]"
+    },
+    {
+      "name": "AND 判据-任一维度超限即拒且被拒请求不计数",
+      "ok": true,
+      "detail": "{\"firstAllowed\":true,\"secondRejectedByUser\":true,\"rejectedRequestNotRecordedInIp\":true,\"rejectedRequestNotRecordedInEndpoint\":true}"
+    },
+    {
+      "name": "旧纯IP策略-复现误伤560且刷子0拦截",
+      "ok": true,
+      "detail": "normalReject=560, brushReject=0"
+    },
+    {
+      "name": "纯用户策略-正常0误伤但换账号刷子全放行",
+      "ok": true,
+      "detail": "normalReject=0, brushReject=0"
+    },
+    {
+      "name": "多维AND-正常用户0误伤",
+      "ok": true,
+      "detail": "normalReject=0/920"
+    },
+    {
+      "name": "多维AND-刷子拒绝数与解析值一致且拒绝率≥80%（两成容差）",
+      "ok": true,
+      "detail": "brushReject=496/576 rate=0.8611 reasons={\"endpoint\":496}"
+    },
+    {
+      "name": "多维AND-拦截维度是 endpoint（接口维度兜底）",
+      "ok": true,
+      "detail": "{\"endpoint\":496}"
+    },
+    {
+      "name": "本地各自计数-8实例实放800（配置100的8倍，两成容差）",
+      "ok": true,
+      "detail": "admitted=800"
+    },
+    {
+      "name": "固定窗口边界组合-8实例最坏实放1600（100×8×2，对齐事故叙述）",
+      "ok": true,
+      "detail": "total=1600 perInstance=[200,200,200,200,200,200,200,200]"
+    },
+    {
+      "name": "动态均分-N=8份额合计=100且单份误差≤20%",
+      "ok": true,
+      "detail": "sum=100 maxRelErr=0.0400 admitted=100"
+    },
+    {
+      "name": "共享计数-全局严格封顶100",
+      "ok": true,
+      "detail": "admitted=100"
+    },
+    {
+      "name": "扩容到16-动态重算后合计仍=100",
+      "ok": true,
+      "detail": "quotas={\"i0\":7,\"i1\":7,\"i10\":7,\"i11\":7,\"i12\":6,\"i13\":6,\"i14\":6,\"i15\":6,\"i2\":6,\"i3\":6,\"i4\":6,\"i5\":6,\"i6\":6,\"i7\":6,\"i8\":6,\"i9\":6} sum=100 admitted=100"
+    },
+    {
+      "name": "冻结旧份额-扩容到16后实放208复现过度放行",
+      "ok": true,
+      "detail": "admitted=208"
+    },
+    {
+      "name": "均分误差扫掠-所有(G,n)组合最大相对误差≤20%",
+      "ok": true,
+      "detail": "cases=229 maxRelError=15.000%"
+    },
+    {
+      "name": "固定窗口-边界双爆发放行20=2倍限额（两成容差）",
+      "ok": true,
+      "detail": "admitted=20 factor=2"
+    },
+    {
+      "name": "滑动窗口-边界双爆发只放10=1倍限额（两成容差）",
+      "ok": true,
+      "detail": "admitted=10 factor=1"
+    },
+    {
+      "name": "窗口选型-滑动窗口（精确，代价是记录每次请求）",
+      "ok": true,
+      "detail": "sliding"
+    },
+    {
+      "name": "重放-同一串请求两次决策序列逐字段相同且拒绝次数相同",
+      "ok": true,
+      "detail": "run1=496 run2=496 identical=true"
+    }
+  ],
+  "pass": true
+}
