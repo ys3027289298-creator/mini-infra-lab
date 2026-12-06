@@ -1,5 +1,9 @@
 {
   "name": "mini-infra-lab",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "lease:report": "node lease/bench/run-lease-bench.mjs"
+  }
 }

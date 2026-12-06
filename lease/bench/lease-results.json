@@ -1,0 +1,920 @@
+{
+  "name": "lease-shipment-incident",
+  "seed": 20261207,
+  "story": {
+    "orderId": "ORD-20261207-0001",
+    "sku": "SKU-42",
+    "initialStock": 10,
+    "qty": 1,
+    "naiveTtlMs": 100,
+    "naiveProcessMs": 260,
+    "replayAtMs": 130,
+    "aWriteAtMs": 260,
+    "bWriteAtMs": 390,
+    "ttlOnlyTailMs": 600,
+    "clockResidualSigmaMs": 6,
+    "tickMs": 5
+  },
+  "policy": {
+    "samplesMs": 200,
+    "plan": {
+      "p99Ms": 420,
+      "marginMs": 105,
+      "maxMs": 9000,
+      "plannedTtlMs": 525,
+      "ttlMs": 525,
+      "coversBound": true,
+      "strictlyAboveP99": true,
+      "satisfiesStrictFormula": false
+    },
+    "ttlMs": 525,
+    "intervalMs": 175,
+    "backoffMs": 43,
+    "clock": {
+      "z": 3.890591884267299,
+      "limitMs": 23.343551305603796,
+      "ratio": 0.044463907248769134,
+      "pOverlap": 0.0001
+    }
+  },
+  "clockExperiment": {
+    "sigmaMs": 6,
+    "budget": 0.0001,
+    "derived": {
+      "z": 3.8906,
+      "limitMs": 23.34,
+      "ratio": 0.04446
+    },
+    "defaultRatio": 0.05,
+    "defaultWithin20PctOfDerived": true,
+    "sweep": [
+      {
+        "ratio": 0.02,
+        "boundMs": 10.5,
+        "overlapProbability": 0.081675,
+        "exceed": 3267
+      },
+      {
+        "ratio": 0.03,
+        "boundMs": 15.75,
+        "overlapProbability": 0.00875,
+        "exceed": 350
+      },
+      {
+        "ratio": 0.04446,
+        "boundMs": 23.34,
+        "overlapProbability": 0.000225,
+        "exceed": 9
+      },
+      {
+        "ratio": 0.05,
+        "boundMs": 26.25,
+        "overlapProbability": 0,
+        "exceed": 0
+      },
+      {
+        "ratio": 0.08,
+        "boundMs": 42,
+        "overlapProbability": 0,
+        "exceed": 0
+      },
+      {
+        "ratio": 0.1,
+        "boundMs": 52.5,
+        "overlapProbability": 0,
+        "exceed": 0
+      },
+      {
+        "ratio": 0.15,
+        "boundMs": 78.75,
+        "overlapProbability": 0,
+        "exceed": 0
+      },
+      {
+        "ratio": 0.2,
+        "boundMs": 105,
+        "overlapProbability": 0,
+        "exceed": 0
+      }
+    ],
+    "admissions": [
+      {
+        "nodeId": "node-A",
+        "fit": true,
+        "reason": "ok",
+        "skewMs": 6
+      },
+      {
+        "nodeId": "node-B",
+        "fit": true,
+        "reason": "ok",
+        "skewMs": 9
+      },
+      {
+        "nodeId": "node-C",
+        "fit": true,
+        "reason": "ok",
+        "skewMs": 12
+      },
+      {
+        "nodeId": "node-healthy-d",
+        "fit": true,
+        "reason": "ok",
+        "skewMs": 4
+      },
+      {
+        "nodeId": "clock-edge",
+        "fit": true,
+        "reason": "ok",
+        "skewMs": 18
+      },
+      {
+        "nodeId": "clock-edge2",
+        "fit": true,
+        "reason": "ok",
+        "skewMs": 22
+      },
+      {
+        "nodeId": "clock-warn",
+        "fit": false,
+        "reason": "clock_skew",
+        "skewMs": 60
+      },
+      {
+        "nodeId": "clock-rogue",
+        "fit": false,
+        "reason": "clock_skew",
+        "skewMs": 200
+      },
+      {
+        "nodeId": "clock-bad",
+        "fit": false,
+        "reason": "clock_skew",
+        "skewMs": 300
+      }
+    ],
+    "refused": [
+      {
+        "nodeId": "clock-warn",
+        "reason": "clock_skew",
+        "skewMs": 60,
+        "limitMs": 23.343551305603796
+      },
+      {
+        "nodeId": "clock-rogue",
+        "reason": "clock_skew",
+        "skewMs": 200,
+        "limitMs": 23.343551305603796
+      },
+      {
+        "nodeId": "clock-bad",
+        "reason": "clock_skew",
+        "skewMs": 300,
+        "limitMs": 23.343551305603796
+      }
+    ],
+    "admitted": [
+      "node-A",
+      "node-B",
+      "node-C",
+      "node-healthy-d",
+      "clock-edge",
+      "clock-edge2"
+    ],
+    "allRoguesRefused": true,
+    "allHealthyAdmitted": true
+  },
+  "ttlSweep": {
+    "rows": [
+      {
+        "ttlMs": 100,
+        "covered": 18,
+        "total": 200,
+        "exceededCount": 182,
+        "exceededValues": [
+          110,
+          215,
+          217,
+          189,
+          117
+        ],
+        "coverage": 0.09
+      },
+      {
+        "ttlMs": 200,
+        "covered": 140,
+        "total": 200,
+        "exceededCount": 60,
+        "exceededValues": [
+          215,
+          217,
+          209,
+          213,
+          208
+        ],
+        "coverage": 0.7
+      },
+      {
+        "ttlMs": 300,
+        "covered": 197,
+        "total": 200,
+        "exceededCount": 3,
+        "exceededValues": [
+          420,
+          460,
+          9000
+        ],
+        "coverage": 0.985
+      },
+      {
+        "ttlMs": 420,
+        "covered": 198,
+        "total": 200,
+        "exceededCount": 2,
+        "exceededValues": [
+          460,
+          9000
+        ],
+        "coverage": 0.99
+      },
+      {
+        "ttlMs": 525,
+        "covered": 199,
+        "total": 200,
+        "exceededCount": 1,
+        "exceededValues": [
+          9000
+        ],
+        "coverage": 0.995
+      },
+      {
+        "ttlMs": 9000,
+        "covered": 200,
+        "total": 200,
+        "exceededCount": 0,
+        "exceededValues": [],
+        "coverage": 1
+      }
+    ],
+    "plannedCoversAllButStuck": true,
+    "maxBasedTtl": 9000
+  },
+  "orderingExperiment": {
+    "abbaNaive": {
+      "completed": false,
+      "deadlocked": true,
+      "cycle": [
+        [
+          "T1",
+          "T2"
+        ],
+        [
+          "T2",
+          "T1"
+        ]
+      ],
+      "waitEdges": 22
+    },
+    "abbaOrdered": {
+      "completed": true,
+      "deadlocked": false,
+      "canonicalOrder": [
+        "order:O-1",
+        "stock:SKU-42"
+      ]
+    },
+    "sweep": {
+      "sets": 60,
+      "violations": 0
+    }
+  },
+  "naive": {
+    "name": "naive",
+    "ttlMs": 100,
+    "shipments": 2,
+    "stockDeductions": 2,
+    "wmsOutbound": 2,
+    "stockAfter": 8,
+    "overlapMs": 130,
+    "aAcquiredAt": 0,
+    "bAcquiredAt": 130,
+    "aWroteAt": 260,
+    "bWroteAt": 390,
+    "doubleShipped": true
+  },
+  "ttlOnlyTail": {
+    "name": "ttl-only-tail",
+    "ttlMs": 525,
+    "shipments": 2,
+    "overlapMs": 40,
+    "tokens": {
+      "a": 1,
+      "b": 2
+    },
+    "stillDouble": true
+  },
+  "hardened": {
+    "shipments": 1,
+    "wmsOutbound": 1,
+    "stockAfter": 9,
+    "ledgerEntries": 3,
+    "ledgerRejects": [
+      {
+        "reason": "stale_fence",
+        "resourceKey": "order:ORD-20261207-0001",
+        "idemKey": "legacy-ship-A"
+      },
+      {
+        "reason": "stale_fence",
+        "resourceKey": "stock:SKU-42",
+        "idemKey": "legacy-deduct-A"
+      },
+      {
+        "reason": "duplicate",
+        "resourceKey": "stock:SKU-42",
+        "idemKey": "deduct:ORD-20261207-0001:SKU-42"
+      },
+      {
+        "reason": "duplicate",
+        "resourceKey": "order:ORD-20261207-0001",
+        "idemKey": "ship:ORD-20261207-0001"
+      },
+      {
+        "reason": "duplicate",
+        "resourceKey": "wms-out:ORD-20261207-0001",
+        "idemKey": "wms-out:ORD-20261207-0001"
+      }
+    ],
+    "aStatus": "aborted",
+    "aGatedWrites": 3,
+    "aGatedReasons": [
+      "lease_aborted",
+      "lease_aborted",
+      "lease_aborted"
+    ],
+    "aCommittedWrites": 0,
+    "aAbortAt": 265,
+    "renewCalls": 6,
+    "locksReleasedAfterAbort": true,
+    "clockDenied": [
+      {
+        "nodeId": "clock-rogue",
+        "reason": "clock_skew"
+      },
+      {
+        "nodeId": "node-ghost",
+        "reason": "unsynced"
+      }
+    ],
+    "bCommittedWrites": 3,
+    "bRenewOkCount": 2,
+    "bWriteOutcomes": [
+      "written",
+      "written",
+      "written"
+    ],
+    "fenceRejects": [
+      {
+        "stage": "shipment",
+        "reason": "stale_fence",
+        "token": 1,
+        "highWater": 3
+      },
+      {
+        "stage": "stock",
+        "reason": "stale_fence",
+        "token": 2,
+        "highWater": 4
+      }
+    ],
+    "cOutcomes": [
+      {
+        "stage": "stock",
+        "outcome": "rejected",
+        "reason": "duplicate"
+      },
+      {
+        "stage": "shipment",
+        "outcome": "rejected",
+        "reason": "duplicate"
+      },
+      {
+        "stage": "wms",
+        "outcome": "rejected",
+        "reason": "duplicate"
+      }
+    ],
+    "replayDuplicates": 3,
+    "sessionEventsA": [
+      {
+        "at": 175,
+        "type": "renew_failed",
+        "reason": "store_unavailable",
+        "attempt": 1,
+        "key": "order:ORD-20261207-0001"
+      },
+      {
+        "at": 220,
+        "type": "renew_failed",
+        "reason": "store_unavailable",
+        "attempt": 2,
+        "key": "order:ORD-20261207-0001"
+      },
+      {
+        "at": 265,
+        "type": "renew_failed",
+        "reason": "store_unavailable",
+        "attempt": 3,
+        "key": "order:ORD-20261207-0001"
+      },
+      {
+        "at": 265,
+        "type": "abort",
+        "reason": "renew_failed"
+      },
+      {
+        "at": 300,
+        "type": "write_rejected",
+        "reason": "lease_aborted",
+        "label": "stock"
+      },
+      {
+        "at": 305,
+        "type": "write_rejected",
+        "reason": "lease_aborted",
+        "label": "shipment"
+      },
+      {
+        "at": 310,
+        "type": "write_rejected",
+        "reason": "lease_aborted",
+        "label": "wms"
+      }
+    ],
+    "sessionEventsB": [
+      {
+        "at": 475,
+        "type": "renew_ok"
+      },
+      {
+        "at": 650,
+        "type": "renew_ok"
+      },
+      {
+        "at": 700,
+        "type": "finish_release"
+      }
+    ],
+    "sessionEventsC": [
+      {
+        "at": 850,
+        "type": "finish_release"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "naive 旧链路确定性复现双发货（2 单 / 扣库 2 / 重叠 130ms）",
+      "ok": true,
+      "detail": "shipments=2, wms=2, stockAfter=8, overlapMs=130"
+    },
+    {
+      "name": "TTL 按 p99+余量标定而非 max（p99=420, max=9000, TTL=525）",
+      "ok": true,
+      "detail": "p99=420, margin=105, ttl=525, max=9000"
+    },
+    {
+      "name": "标定 TTL 覆盖全部健康样本，唯独不覆盖 9000ms 卡死请求",
+      "ok": true,
+      "detail": "planned 超标=[9000]；max 定值 TTL=9000"
+    },
+    {
+      "name": "只调长 TTL 不做续约：600ms 长尾仍重叠双发",
+      "ok": true,
+      "detail": "shipments=2, overlapMs=40"
+    },
+    {
+      "name": "续约 1+2 次失败后持锁方主动放弃：A 零提交写、3 写全闸门拒绝、双锁释放",
+      "ok": true,
+      "detail": "status=aborted, abortAt=265, gated=3/lease_aborted|lease_aborted|lease_aborted, renewCalls=6"
+    },
+    {
+      "name": "时钟偏差超标/未对时节点在加锁前被拒绝参与",
+      "ok": true,
+      "detail": "hardenedDenied=[{\"nodeId\":\"clock-rogue\",\"reason\":\"clock_skew\"},{\"nodeId\":\"node-ghost\",\"reason\":\"unsynced\"}]；实验 refused=clock-warn,clock-rogue,clock-bad"
+    },
+    {
+      "name": "时钟比例由重叠概率预算反推，且与 5% 工程默认在两成带内",
+      "ok": true,
+      "detail": "derived r=0.04446 (limit=23.34ms, z=3.8906)，default=0.05"
+    },
+    {
+      "name": "加锁顺序全局统一：AB-BA 旧顺序死锁，统一排序后两事务完成；60 组乱序键 0 违规",
+      "ok": true,
+      "detail": "naive cycle=[[\"T1\",\"T2\"],[\"T2\",\"T1\"]]；ordered=order:O-1 < stock:SKU-42；sweep violations=0/60"
+    },
+    {
+      "name": "fencing 令牌拒绝旧代际迟到写（2 条 stale_fence）",
+      "ok": true,
+      "detail": "[{\"stage\":\"shipment\",\"reason\":\"stale_fence\",\"token\":1,\"highWater\":3},{\"stage\":\"stock\",\"reason\":\"stale_fence\",\"token\":2,\"highWater\":4}]"
+    },
+    {
+      "name": "同一订单重放（新代际 C）三道写全部幂等 duplicate；最终仅 1 单 / 1 条 WMS 账 / 库存 9",
+      "ok": true,
+      "detail": "shipments=1, wms=1, stockAfter=9, replayDup=3, B renewOk=2"
+    },
+    {
+      "name": "确定性：同脚本两个独立世界的决策序列与 headline 逐字段相同",
+      "ok": true,
+      "detail": "traceRecords=43, identicalTrace=true, identicalHeadline=true"
+    }
+  ],
+  "decisionTrace": [
+    {
+      "world": "naive",
+      "t": 0,
+      "kind": "acquire",
+      "node": "node-A",
+      "key": "order:ORD-20261207-0001",
+      "ok": true,
+      "expiresAt": 100
+    },
+    {
+      "world": "naive",
+      "t": 100,
+      "kind": "lease_expires",
+      "key": "order:ORD-20261207-0001",
+      "holderView": null
+    },
+    {
+      "world": "naive",
+      "t": 130,
+      "kind": "acquire",
+      "node": "node-B",
+      "key": "order:ORD-20261207-0001",
+      "ok": true,
+      "reason": "preempted",
+      "expiresAt": 230
+    },
+    {
+      "world": "naive",
+      "t": 260,
+      "kind": "write",
+      "node": "node-A",
+      "stage": "shipment",
+      "seq": 1
+    },
+    {
+      "world": "naive",
+      "t": 260,
+      "kind": "write",
+      "node": "node-A",
+      "stage": "stock",
+      "seq": 2
+    },
+    {
+      "world": "naive",
+      "t": 260,
+      "kind": "write",
+      "node": "node-A",
+      "stage": "wms",
+      "seq": 3
+    },
+    {
+      "world": "naive",
+      "t": 390,
+      "kind": "write",
+      "node": "node-B",
+      "stage": "shipment",
+      "seq": 4
+    },
+    {
+      "world": "naive",
+      "t": 390,
+      "kind": "write",
+      "node": "node-B",
+      "stage": "stock",
+      "seq": 5
+    },
+    {
+      "world": "naive",
+      "t": 390,
+      "kind": "write",
+      "node": "node-B",
+      "stage": "wms",
+      "seq": 6
+    },
+    {
+      "world": "ttl-only",
+      "t": 0,
+      "kind": "acquire",
+      "node": "node-A",
+      "token": 1,
+      "ttlMs": 525
+    },
+    {
+      "world": "ttl-only",
+      "t": 600,
+      "kind": "write",
+      "node": "node-A"
+    },
+    {
+      "world": "ttl-only",
+      "t": 560,
+      "kind": "acquire",
+      "node": "node-B",
+      "token": 2,
+      "preempted": true
+    },
+    {
+      "world": "ttl-only",
+      "t": 820,
+      "kind": "write",
+      "node": "node-B"
+    },
+    {
+      "world": "hardened",
+      "t": 0,
+      "kind": "clock_sync",
+      "nodes": 4,
+      "limitMs": 23.3415
+    },
+    {
+      "world": "hardened",
+      "t": 150,
+      "kind": "admit_denied",
+      "node": "clock-rogue",
+      "reason": "clock_skew"
+    },
+    {
+      "world": "hardened",
+      "t": 151,
+      "kind": "admit_denied",
+      "node": "node-ghost",
+      "reason": "unsynced"
+    },
+    {
+      "world": "hardened",
+      "t": 0,
+      "kind": "attempt_begin",
+      "node": "node-A",
+      "keys": [
+        "order:ORD-20261207-0001",
+        "stock:SKU-42"
+      ],
+      "tokens": {
+        "order:ORD-20261207-0001": 1,
+        "stock:SKU-42": 2
+      }
+    },
+    {
+      "world": "hardened",
+      "t": 265,
+      "kind": "session_abort",
+      "node": "node-A",
+      "reason": "renew_failed",
+      "renewCalls": 6
+    },
+    {
+      "world": "hardened",
+      "t": 300,
+      "kind": "write_gated",
+      "node": "node-A",
+      "stage": "stock",
+      "reason": "lease_aborted"
+    },
+    {
+      "world": "hardened",
+      "t": 300,
+      "kind": "write_gated",
+      "node": "node-A",
+      "stage": "shipment",
+      "reason": "lease_aborted"
+    },
+    {
+      "world": "hardened",
+      "t": 300,
+      "kind": "write_gated",
+      "node": "node-A",
+      "stage": "wms",
+      "reason": "lease_aborted"
+    },
+    {
+      "world": "hardened",
+      "t": 330,
+      "kind": "locks_released",
+      "node": "node-A",
+      "ok": true
+    },
+    {
+      "world": "hardened",
+      "t": 300,
+      "kind": "attempt_begin",
+      "node": "node-B",
+      "inputOrder": [
+        "stock:SKU-42",
+        "order:ORD-20261207-0001"
+      ],
+      "keys": [
+        "order:ORD-20261207-0001",
+        "stock:SKU-42"
+      ],
+      "tokens": {
+        "order:ORD-20261207-0001": 3,
+        "stock:SKU-42": 4
+      }
+    },
+    {
+      "world": "hardened",
+      "t": 350,
+      "kind": "write_committed",
+      "node": "node-B",
+      "stage": "stock",
+      "outcome": "written"
+    },
+    {
+      "world": "hardened",
+      "t": 350,
+      "kind": "write_committed",
+      "node": "node-B",
+      "stage": "shipment",
+      "outcome": "written"
+    },
+    {
+      "world": "hardened",
+      "t": 350,
+      "kind": "write_committed",
+      "node": "node-B",
+      "stage": "wms",
+      "outcome": "written"
+    },
+    {
+      "world": "hardened",
+      "t": 700,
+      "kind": "attempt_finish",
+      "node": "node-B",
+      "renewOk": 2
+    },
+    {
+      "world": "hardened",
+      "t": 500,
+      "kind": "fence_reject",
+      "count": 2,
+      "reasons": [
+        "stale_fence",
+        "stale_fence"
+      ]
+    },
+    {
+      "world": "hardened",
+      "t": 750,
+      "kind": "attempt_begin",
+      "node": "node-C",
+      "keys": [
+        "order:ORD-20261207-0001",
+        "stock:SKU-42"
+      ],
+      "tokens": {
+        "order:ORD-20261207-0001": 5,
+        "stock:SKU-42": 6
+      }
+    },
+    {
+      "world": "hardened",
+      "t": 790,
+      "kind": "replay_write",
+      "node": "node-C",
+      "stage": "stock",
+      "outcome": "rejected",
+      "reason": "duplicate"
+    },
+    {
+      "world": "hardened",
+      "t": 790,
+      "kind": "replay_write",
+      "node": "node-C",
+      "stage": "shipment",
+      "outcome": "rejected",
+      "reason": "duplicate"
+    },
+    {
+      "world": "hardened",
+      "t": 790,
+      "kind": "replay_write",
+      "node": "node-C",
+      "stage": "wms",
+      "outcome": "rejected",
+      "reason": "duplicate"
+    },
+    {
+      "world": "session-A",
+      "at": 175,
+      "type": "renew_failed",
+      "reason": "store_unavailable",
+      "attempt": 1,
+      "key": "order:ORD-20261207-0001"
+    },
+    {
+      "world": "session-A",
+      "at": 220,
+      "type": "renew_failed",
+      "reason": "store_unavailable",
+      "attempt": 2,
+      "key": "order:ORD-20261207-0001"
+    },
+    {
+      "world": "session-A",
+      "at": 265,
+      "type": "renew_failed",
+      "reason": "store_unavailable",
+      "attempt": 3,
+      "key": "order:ORD-20261207-0001"
+    },
+    {
+      "world": "session-A",
+      "at": 265,
+      "type": "abort",
+      "reason": "renew_failed"
+    },
+    {
+      "world": "session-A",
+      "at": 300,
+      "type": "write_rejected",
+      "reason": "lease_aborted",
+      "label": "stock"
+    },
+    {
+      "world": "session-A",
+      "at": 305,
+      "type": "write_rejected",
+      "reason": "lease_aborted",
+      "label": "shipment"
+    },
+    {
+      "world": "session-A",
+      "at": 310,
+      "type": "write_rejected",
+      "reason": "lease_aborted",
+      "label": "wms"
+    },
+    {
+      "world": "session-B",
+      "at": 475,
+      "type": "renew_ok"
+    },
+    {
+      "world": "session-B",
+      "at": 650,
+      "type": "renew_ok"
+    },
+    {
+      "world": "session-B",
+      "at": 700,
+      "type": "finish_release"
+    },
+    {
+      "world": "session-C",
+      "at": 850,
+      "type": "finish_release"
+    }
+  ],
+  "headline": {
+    "orderId": "ORD-20261207-0001",
+    "naive": {
+      "shipments": 2,
+      "wmsOutbound": 2,
+      "stockAfter": 8,
+      "overlapMs": 130
+    },
+    "fixed": {
+      "shipments": 1,
+      "wmsOutbound": 1,
+      "stockAfter": 9,
+      "ledgerEntries": 3,
+      "aAborted": true,
+      "aGatedWrites": 3,
+      "clockDenied": 2,
+      "fenceRejected": 2,
+      "replayDuplicates": 3
+    },
+    "knobs": {
+      "ttlMs": 525,
+      "p99Ms": 420,
+      "marginMs": 105,
+      "renewIntervalMs": 175,
+      "renewRatioActual": 0.3333,
+      "retryBackoffMs": 43,
+      "clockRatioDerived": 0.04446,
+      "clockLimitMs": 23.34,
+      "lockConvention": "code-unit-ascending-v1",
+      "orderingSweepViolations": 0
+    }
+  },
+  "pass": true,
+  "replay": {
+    "run1TraceRecords": 43,
+    "run2TraceRecords": 43,
+    "identicalTrace": true,
+    "identicalHeadline": true
+  }
+}
