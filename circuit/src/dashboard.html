@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>熔断器状态 · 只读监控</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --surface-2: #f4f3ee;
+    --ink-primary: #0b0b0b;
+    --ink-secondary: #52514e;
+    --ink-muted: #8a887f;
+    --hairline: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border-ring: rgba(11,11,11,0.10);
+    --series-1: #2a78d6;   /* 定时试探 */
+    --series-2: #eb6834;   /* 持续探测 */
+    --good: #0ca30c;
+    --good-text: #006300;
+    --warning: #fab219;
+    --critical: #d03b3b;
+    --info: #2a78d6;
+    --shadow: 0 1px 2px rgba(11,11,11,.05), 0 4px 16px rgba(11,11,11,.06);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --surface-2: #242422;
+    --ink-primary: #f0efec;
+    --ink-secondary: #c3c2b7;
+    --ink-muted: #9a998f;
+    --hairline: #2c2c2a;
+    --baseline: #383835;
+    --border-ring: rgba(255,255,255,0.10);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --good: #0ca30c;
+    --good-text: #4cc34c;
+    --warning: #fab219;
+    --critical: #e66767;
+    --info: #3987e5;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-1: #1a1a19; --surface-2: #242422;
+      --ink-primary: #f0efec; --ink-secondary: #c3c2b7; --ink-muted: #9a998f;
+      --hairline: #2c2c2a; --baseline: #383835;
+      --border-ring: rgba(255,255,255,0.10);
+      --series-1: #3987e5; --series-2: #d95926;
+      --good-text: #4cc34c; --critical: #e66767; --info: #3987e5;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--surface-2); color: var(--ink-primary);
+    font: 14px/1.55 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 22px 48px; }
+  header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: .2px; }
+  .sub { color: var(--ink-secondary); font-size: 13px; }
+  .tools { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .clock { font-variant-numeric: tabular-nums; color: var(--ink-secondary); font-size: 13px; }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; }
+  button.theme {
+    border: 1px solid var(--border-ring); background: var(--surface-1); color: var(--ink-primary);
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px;
+  }
+  button.theme:hover { border-color: var(--baseline); }
+  .readonly-banner {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--surface-1); border: 1px solid var(--hairline); border-left: 3px solid var(--series-1);
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 18px; color: var(--ink-secondary); font-size: 13px;
+  }
+  .readonly-banner b { color: var(--ink-primary); }
+  section { margin-bottom: 26px; }
+  h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2 .hint { font-weight: 400; color: var(--ink-muted); font-size: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px;
+    padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card-name { font-size: 15px; font-weight: 650; word-break: break-all; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    font-size: 12px; font-weight: 650; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .badge .glyph { font-size: 11px; line-height: 1; }
+  .badge.closed { color: var(--good-text); background: color-mix(in srgb, var(--good) 12%, var(--surface-1)); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+  .badge.open { color: var(--critical); background: color-mix(in srgb, var(--critical) 12%, var(--surface-1)); border-color: color-mix(in srgb, var(--critical) 35%, transparent); }
+  .badge.half_open { color: #8a5a00; background: color-mix(in srgb, var(--warning) 22%, var(--surface-1)); border-color: color-mix(in srgb, var(--warning) 55%, transparent); }
+  :root[data-theme="dark"] .badge.half_open, @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge.half_open { color: #ffd98a; } }
+  .badge.ramping { color: var(--info); background: color-mix(in srgb, var(--series-1) 12%, var(--surface-1)); border-color: color-mix(in srgb, var(--series-1) 35%, transparent); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { background: var(--surface-2); border: 1px solid var(--hairline); border-radius: 9px; padding: 8px 10px; }
+  .tile .v { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .k { font-size: 11px; color: var(--ink-muted); margin-top: 1px; white-space: nowrap; }
+  .meter { height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--hairline); overflow: hidden; }
+  .meter > i { display: block; height: 100%; border-radius: 4px; background: var(--critical); }
+  .meter.cooldown > i { background: var(--warning); }
+  .streak { display: flex; gap: 6px; align-items: center; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--baseline); background: transparent; }
+  .dot.on { background: var(--good); border-color: var(--good); }
+  .segments { display: flex; gap: 2px; }
+  .seg { flex: 1; height: 10px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--hairline); }
+  .seg.done { background: color-mix(in srgb, var(--good) 55%, var(--surface-1)); border-color: transparent; }
+  .seg.current { background: var(--series-1); border-color: transparent; }
+  .caption { font-size: 12px; color: var(--ink-secondary); }
+  .timeline { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hairline); }
+  .timeline li { display: flex; gap: 8px; font-size: 12px; color: var(--ink-secondary); padding: 5px 0; border-bottom: 1px dashed var(--hairline); }
+  .timeline li:last-child { border-bottom: none; }
+  .timeline .t { color: var(--ink-muted); font-variant-numeric: tabular-nums; flex-shrink: 0; width: 52px; }
+  .ev-from { color: var(--ink-muted); }
+  .ev-to { font-weight: 650; }
+  .ev-reason { color: var(--ink-muted); margin-left: auto; text-align: right; }
+  .empty { color: var(--ink-muted); font-size: 13px; padding: 18px; text-align: center; background: var(--surface-1); border: 1px dashed var(--baseline); border-radius: 12px; }
+
+  .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+  .lab-card { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+  .lab-card h3 { margin: 0 0 2px; font-size: 14px; }
+  .lab-card .class-meta { font-size: 12px; color: var(--ink-muted); margin-bottom: 12px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-secondary); margin-bottom: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+  .bar-group { margin-bottom: 12px; }
+  .bar-group .axis-title { font-size: 12px; color: var(--ink-secondary); margin-bottom: 5px; font-weight: 600; }
+  .bar-row { display: grid; grid-template-columns: 72px 1fr 64px; align-items: center; gap: 8px; margin: 4px 0; }
+  .bar-row .lab { font-size: 12px; color: var(--ink-secondary); }
+  .bar-track { height: 14px; background: var(--surface-2); border-radius: 4px; border: 1px solid var(--hairline); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; min-width: 2px; }
+  .bar-fill.timed { background: var(--series-1); }
+  .bar-fill.continuous { background: var(--series-2); }
+  .bar-val { font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-primary); }
+  .rec { margin-top: 8px; font-size: 12px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--hairline); color: var(--ink-secondary); }
+  .rec b { color: var(--ink-primary); }
+  .rec .pick { font-weight: 700; color: var(--good-text); }
+  table.data { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+  table.data th, table.data td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  table.data th { color: var(--ink-muted); font-weight: 600; }
+  footer { color: var(--ink-muted); font-size: 12px; margin-top: 8px; }
+  .error-box { display: none; background: color-mix(in srgb, var(--critical) 10%, var(--surface-1)); border: 1px solid color-mix(in srgb, var(--critical) 35%, transparent); color: var(--critical); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>熔断器恢复状态 · 只读监控</h1>
+      <div class="sub">mini-infra-lab / circuit — 独立触发 · 连续成功试探 · 比例放量 · 缓存共享状态</div>
+    </div>
+    <div class="tools">
+      <span class="clock"><span class="live-dot"></span><span id="clock">--:--:--</span> · 1s 刷新</span>
+      <button class="theme" id="themeToggle" type="button" aria-pressed="false">切换深色</button>
+    </div>
+  </header>
+
+  <div class="readonly-banner" role="note">
+    <span aria-hidden="true">🔒</span>
+    <div><b>本面板只读。</b>恢复路径由熔断器自身的独立恢复定时器（或外部健康探测）触发，
+      半开需连续若干次试探成功，闭合后按比例逐步放量——页面不提供、也不允许任何手动关闭按钮，
+      避免“靠人盯”的反例。状态与计数来自服务端快照接口 <code>/api/circuits</code>。</div>
+  </div>
+
+  <div class="error-box" id="errorBox" role="alert"></div>
+
+  <section aria-labelledby="h-breakers">
+    <h2 id="h-breakers">熔断器 <span class="hint">每个卡片对应注册表中的一个 breaker</span></h2>
+    <div class="cards" id="cards"><div class="empty">正在读取 /api/circuits …</div></div>
+  </section>
+
+  <section aria-labelledby="h-lab">
+    <h2 id="h-lab">恢复触发路线对照 <span class="hint">同一故障串确定性重放：定时试探 vs 持续探测（数据来自 /api/lab）</span></h2>
+    <div class="lab-grid" id="labGrid"><div class="empty">正在计算对照实验 …</div></div>
+  </section>
+
+  <footer>接口：<code>GET /api/health</code> · <code>GET /api/circuits</code> · <code>GET /api/circuits/:name</code> · <code>GET /api/lab</code>。所有接口仅接受 GET/HEAD，服务端不提供任何变更状态的路由。</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var STATE_META = {
+    closed:      { label: '闭合 · 正常', glyph: '●', cls: 'closed' },
+    open:        { label: '打开 · 熔断中', glyph: '■', cls: 'open' },
+    half_open:   { label: '半开 · 试探', glyph: '◐', cls: 'half_open' },
+    ramping:     { label: '放量 · 按比例', glyph: '◔', cls: 'ramping' }
+  };
+  var REASON_LABEL = {
+    independent_timer: '独立定时器触发', external_probe: '外部健康探测触发', lazy_canpass: '调用路兜底触发',
+    failure_threshold: '连续失败达阈值', half_open_probe_failed: '半开试探失败', ramp_failure: '放量期失败',
+    consecutive_probes_passed: '连续试探通过', ramp_stage: '进入放量档', ramp_complete: '放量完成',
+    probe_failed: '探测失败重开'
+  };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmtMs(ms) {
+    if (ms == null) return '—';
+    if (ms < 1000) return ms + 'ms';
+    var s = ms / 1000;
+    if (s < 60) return (Math.round(s * 10) / 10) + 's';
+    var m = Math.floor(s / 60), rs = Math.round(s % 60);
+    return m + 'm' + (rs ? rs + 's' : '');
+  }
+  function rel(at) {
+    if (!at) return '';
+    var d = Math.max(0, Date.now() - at);
+    if (d < 1000) return 'now';
+    if (d < 60000) return Math.round(d / 1000) + 's ago';
+    return Math.round(d / 60000) + 'm ago';
+  }
+  function showError(msg) {
+    var box = document.getElementById('errorBox');
+    if (msg) { box.style.display = 'block'; box.textContent = msg; }
+    else { box.style.display = 'none'; }
+  }
+
+  function stateBadge(s) {
+    var m = STATE_META[s.state] || { label: s.state, glyph: '?', cls: 'closed' };
+    return '<span class="badge ' + m.cls + '" aria-label="状态 ' + esc(m.label) + '">'
+      + '<span class="glyph" aria-hidden="true">' + m.glyph + '</span>' + esc(m.label) + '</span>';
+  }
+
+  function cooldownMeter(s) {
+    if (s.state !== 'open') return '';
+    var pct = s.openMs ? Math.min(100, Math.max(0, (s.openMs - (s.cooldownLeftMs || 0)) / s.openMs * 100)) : 100;
+    return '<div class="caption">独立恢复定时器冷却：剩余 ' + fmtMs(s.cooldownLeftMs) + '（冷却到点自动进半开，无需调用）</div>'
+      + '<div class="meter cooldown" role="img" aria-label="冷却进度 ' + Math.round(pct) + '%"><i style="width:' + pct + '%"></i></div>';
+  }
+
+  function streakDots(s) {
+    if (s.state !== 'half_open') return '';
+    var n = s.successThreshold || 0;
+    var dots = '';
+    for (var i = 0; i < n; i++) dots += '<span class="dot' + (i < s.successes ? ' on' : '') + '" aria-hidden="true"></span>';
+    return '<div class="caption">连续成功试探 ' + s.successes + '/' + n + '（任一次失败立即重开）</div>'
+      + '<div class="streak" role="img" aria-label="连续成功 ' + s.successes + ' / ' + n + '">' + dots + '</div>';
+  }
+
+  function rampBar(s) {
+    var r = s.ramp;
+    if (!r) return '';
+    var segs = r.stages.map(function (ratio, i) {
+      var cls = 'seg';
+      if (i < r.index) cls += ' done';
+      else if (i === r.index) cls += ' current';
+      return '<span class="' + cls + '" title="第' + (i + 1) + '档 放行比例 ' + Math.round(ratio * 100) + '%"></span>';
+    }).join('');
+    return '<div class="caption">比例放量：第 ' + (r.index + 1) + '/' + r.stages.length + ' 档，当前放行 '
+      + Math.round((r.ratio || 0) * 100) + '%（节奏对齐恢复稳定性，失败即重开）</div>'
+      + '<div class="segments" role="img" aria-label="放量档位 ' + (r.index + 1) + ' / ' + r.stages.length + '">' + segs + '</div>';
+  }
+
+  function timeline(s) {
+    var evs = (s.history || []).slice(-8).reverse();
+    if (!evs.length) return '<ul class="timeline"><li>暂无状态迁移</li></ul>';
+    var html = '<ul class="timeline">';
+    evs.forEach(function (e) {
+      html += '<li><span class="t">' + rel(e.at) + '</span>'
+        + '<span><span class="ev-from">' + esc(e.from) + '</span> → <span class="ev-to">' + esc(e.to) + '</span></span>'
+        + '<span class="ev-reason">' + esc(REASON_LABEL[e.reason] || e.reason || '') + '</span></li>';
+    });
+    return html + '</ul>';
+  }
+
+  function card(s) {
+    return '<article class="card">'
+      + '<div class="card-head"><span class="card-name">' + esc(s.name) + '</span>' + stateBadge(s) + '</div>'
+      + '<div class="tiles">'
+      +   '<div class="tile"><div class="v">' + s.failures + '/' + s.failureThreshold + '</div><div class="k">连续失败</div></div>'
+      +   '<div class="tile"><div class="v">' + s.successes + '/' + s.successThreshold + '</div><div class="k">试探成功</div></div>'
+      +   '<div class="tile"><div class="v">' + s.trips + '</div><div class="k">熔断次数</div></div>'
+      +   '<div class="tile"><div class="v">' + (s.ramp ? Math.round(s.ramp.ratio * 100) + '%' : (s.state === 'closed' ? '100%' : '—')) + '</div><div class="k">放行比例</div></div>'
+      + '</div>'
+      + cooldownMeter(s) + streakDots(s) + rampBar(s) + timeline(s)
+      + '</article>';
+  }
+
+  function barGroup(title, rows, key, unit) {
+    var max = Math.max.apply(null, rows.map(function (r) { return r[key] || 0; }).concat([1]));
+    var html = '<div class="bar-group"><div class="axis-title">' + title + '（' + unit + '，越长越差）</div>';
+    rows.forEach(function (r) {
+      var value = r[key] || 0;
+      var pct = Math.max(2, Math.round(value / max * 100));
+      var label = key === 'recoveryMs' ? fmtMs(value) : value + ' 次';
+      html += '<div class="bar-row"><span class="lab">' + (r.strategy === 'timed' ? '定时试探' : '持续探测') + '</span>'
+        + '<div class="bar-track" role="img" aria-label="' + title + ' ' + r.strategy + ' ' + value + unit + '">'
+        + '<div class="bar-fill ' + r.strategy + '" style="width:' + pct + '%"></div></div>'
+        + '<span class="bar-val">' + label + '</span></div>';
+    });
+    return html + '</div>';
+  }
+
+  function labCard(c) {
+    var rows = [{ strategy: 'timed', recoveryMs: c.timed.recoveryMs, probeRequests: c.timed.probeRequests,
+      fullRecoveryMs: c.timed.fullRecoveryMs, reopens: c.timed.reopens },
+      { strategy: 'continuous', recoveryMs: c.continuous.recoveryMs, probeRequests: c.continuous.probeRequests,
+      fullRecoveryMs: c.continuous.fullRecoveryMs, reopens: c.continuous.reopens }];
+    var pick = c.recommendation;
+    var tableRows = rows.map(function (r) {
+      return '<tr><td>' + (r.strategy === 'timed' ? '定时试探' : '持续探测') + '</td>'
+        + '<td>' + fmtMs(r.recoveryMs) + '</td><td>' + fmtMs(r.fullRecoveryMs) + '</td>'
+        + '<td>' + r.probeRequests + '</td><td>' + r.reopens + '</td></tr>';
+    }).join('');
+    return '<article class="lab-card"><h3>' + esc(c.label) + '</h3>'
+      + '<div class="class-meta">连续成功门槛 need=' + c.need + ' · 速度权重 ' + c.weights.speed + ' / 开销权重 ' + c.weights.overhead
+      + ' · SLO 恢复 ≤ ' + fmtMs(c.slo.maxRecoveryMs) + '，探测预算 ≤ ' + c.slo.maxProbes + ' 次</div>'
+      + '<div class="legend"><span><i style="background:var(--series-1)"></i>定时试探</span><span><i style="background:var(--series-2)"></i>持续探测</span></div>'
+      + barGroup('恢复速度', rows, 'recoveryMs', 'ms')
+      + barGroup('额外开销', rows, 'probeRequests', '次')
+      + '<div class="rec">按类推荐：<span class="pick">' + (pick === 'continuous' ? '持续探测' : '定时试探') + '</span>'
+      + '（' + esc(c.recommendationBasis) + '）。' + esc(c.reason) + '</div>'
+      + '<table class="data"><thead><tr><th>路线</th><th>恢复</th><th>全恢复(含放量)</th><th>探测次数</th><th>重开</th></tr></thead>'
+      + '<tbody>' + tableRows + '</tbody></table></article>';
+  }
+
+  async function getJson(url) {
+    var res = await fetch(url, { headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error(url + ' -> HTTP ' + res.status);
+    return res.json();
+  }
+
+  async function pollCircuits() {
+    try {
+      var data = await getJson('/api/circuits');
+      showError('');
+      var grid = document.getElementById('cards');
+      if (!data.circuits || !data.circuits.length) {
+        grid.innerHTML = '<div class="empty">注册表中还没有熔断器。启动 demo（node circuit/demo.mjs --serve）后这里会出现实时卡片。</div>';
+        return;
+      }
+      grid.innerHTML = data.circuits.map(card).join('');
+    } catch (e) { showError('读取熔断器状态失败：' + e.message); }
+  }
+
+  async function pollLab() {
+    try {
+      var data = await getJson('/api/lab');
+      document.getElementById('labGrid').innerHTML = (data.classes || []).map(labCard).join('');
+    } catch (e) {
+      document.getElementById('labGrid').innerHTML = '<div class="empty">对照实验数据读取失败：' + esc(e.message) + '</div>';
+    }
+  }
+
+  function tickClock() {
+    var d = new Date();
+    document.getElementById('clock').textContent =
+      String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+  }
+
+  var themeBtn = document.getElementById('themeToggle');
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+    themeBtn.textContent = t === 'dark' ? '切换浅色' : '切换深色';
+    try { localStorage.setItem('circuit-dash-theme', t); } catch (e) {}
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('circuit-dash-theme'); } catch (e) {}
+  var urlTheme = new URLSearchParams(location.search).get('theme');
+  var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(urlTheme === 'dark' || urlTheme === 'light' ? urlTheme : (saved || (prefersDark ? 'dark' : 'light')));
+  themeBtn.addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  tickClock(); setInterval(tickClock, 1000);
+  pollCircuits(); setInterval(pollCircuits, 1000);
+  pollLab(); setInterval(pollLab, 5000);
+})();
+</script>
+</body>
+</html>
