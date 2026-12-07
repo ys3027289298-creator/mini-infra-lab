@@ -1,5 +1,9 @@
 {
   "name": "mini-infra-lab",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "settlelock:report": "node settlelock/bench/run-settlelock-bench.mjs"
+  }
 }

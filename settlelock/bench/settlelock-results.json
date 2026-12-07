@@ -1,0 +1,310 @@
+{
+  "generatedBy": "settlelock/bench/run-settlelock-bench.mjs",
+  "samples": {
+    "count": 200
+  },
+  "incident": {
+    "story": "naive",
+    "cause": "ttl_30s < settlement_45s",
+    "events": [
+      {
+        "at": 0,
+        "worker": "w1",
+        "action": "acquire",
+        "ok": true,
+        "token": 1,
+        "expiresAt": 30000
+      },
+      {
+        "at": 35000,
+        "worker": "w2",
+        "action": "acquire",
+        "ok": true,
+        "token": 2,
+        "expiresAt": 65000
+      },
+      {
+        "at": 45000,
+        "worker": "w1",
+        "action": "write",
+        "duplicate": false,
+        "amount": 100
+      },
+      {
+        "at": 50000,
+        "worker": "w2",
+        "action": "write",
+        "duplicate": false,
+        "amount": 100
+      }
+    ],
+    "duplicateWrites": 1,
+    "settledCount": 2,
+    "totalAmount": 200,
+    "doubling": true
+  },
+  "ttl": {
+    "p99Ms": 58000,
+    "meanMs": 47076.07,
+    "maxMs": 120000,
+    "plannedTtlMs": 87000,
+    "ratio": 1.5,
+    "oldTtlVerdict": {
+      "ttlMs": 30000,
+      "longestMs": 58000,
+      "meanMs": 47076.07,
+      "ratioToP99": 0.5172413793103449,
+      "ratioToMean": 0.6372664498119746,
+      "sufficient": false,
+      "risk": "duplicate_write"
+    }
+  },
+  "renew": {
+    "atMs": 58000,
+    "ratioToTtl": 0.6666666666666666,
+    "renewals": 1
+  },
+  "reentrant": {
+    "ok": true,
+    "key": "settle:batch-2026-12-07",
+    "token": 1,
+    "reentrant": true,
+    "depth": 3,
+    "expiresAt": 145000
+  },
+  "replay": {
+    "first": {
+      "count": 3,
+      "total": 425,
+      "applied": 3,
+      "duplicates": 0
+    },
+    "second": {
+      "count": 3,
+      "total": 425,
+      "applied": 3,
+      "duplicates": 0
+    },
+    "identical": true
+  },
+  "cleanup": {
+    "drain": {
+      "draining": true,
+      "released": 1,
+      "failed": 0,
+      "left": 0
+    },
+    "rows": [
+      {
+        "at": 10000,
+        "key": "settle:batch-2026-12-08",
+        "holder": "w2",
+        "token": 2,
+        "reason": "process_exit:uncaughtException",
+        "ok": true
+      }
+    ]
+  },
+  "degrade": {
+    "mode": "single_worker",
+    "actions": [
+      {
+        "id": "w1",
+        "role": "run",
+        "reason": "single_worker_leader"
+      },
+      {
+        "id": "w2",
+        "role": "skip",
+        "reason": "single_worker_standby"
+      },
+      {
+        "id": "w3",
+        "role": "skip",
+        "reason": "single_worker_standby"
+      }
+    ],
+    "throughput": {
+      "workers": 3,
+      "distributedPerSec": 0.00005154639175257732,
+      "singlePerSec": 0.00001718213058419244,
+      "speedup": 3.0000000000000004,
+      "correctness": "same_result_single_writer"
+    }
+  },
+  "strategies": [
+    {
+      "mode": "grab",
+      "ttlMs": 87000,
+      "batchMs": 58000,
+      "throughputPerSec": 0.034482758620689655,
+      "lockCallsPerBatch": 6,
+      "retries": 16,
+      "duplicates": 0,
+      "verdict": "acceptable"
+    },
+    {
+      "mode": "queue",
+      "ttlMs": 87000,
+      "batchMs": 58000,
+      "throughputPerSec": 0.034482758620689655,
+      "lockCallsPerBatch": 3,
+      "retries": 0,
+      "duplicates": 0,
+      "verdict": "acceptable"
+    },
+    {
+      "mode": "grab",
+      "ttlMs": 30000,
+      "batchMs": 45000,
+      "throughputPerSec": 0.044444444444444446,
+      "lockCallsPerBatch": 5,
+      "retries": 12,
+      "duplicates": 4,
+      "verdict": "rejected_duplicate"
+    },
+    {
+      "mode": "queue",
+      "ttlMs": 30000,
+      "batchMs": 45000,
+      "throughputPerSec": 0.044444444444444446,
+      "lockCallsPerBatch": 3,
+      "retries": 0,
+      "duplicates": 4,
+      "verdict": "rejected_duplicate"
+    }
+  ],
+  "strategyDetails": {
+    "grabFixed": {
+      "mode": "grab",
+      "batches": 4,
+      "workers": 2,
+      "ttlMs": 87000,
+      "batchMs": 58000,
+      "elapsedMs": 116000,
+      "throughputPerSec": 0.034482758620689655,
+      "lockCalls": 24,
+      "lockCallsPerBatch": 6,
+      "retries": 16,
+      "duplicates": 0,
+      "correct": true,
+      "billingAmount": 400,
+      "batchCount": 4,
+      "overlapBatches": 0
+    },
+    "queueFixed": {
+      "mode": "queue",
+      "batches": 4,
+      "workers": 2,
+      "ttlMs": 87000,
+      "batchMs": 58000,
+      "elapsedMs": 116000,
+      "throughputPerSec": 0.034482758620689655,
+      "lockCalls": 12,
+      "lockCallsPerBatch": 3,
+      "retries": 0,
+      "duplicates": 0,
+      "correct": true,
+      "billingAmount": 400,
+      "batchCount": 4,
+      "overlapBatches": 0
+    },
+    "grabBroken": {
+      "mode": "grab",
+      "batches": 4,
+      "workers": 2,
+      "ttlMs": 30000,
+      "batchMs": 45000,
+      "elapsedMs": 90000,
+      "throughputPerSec": 0.044444444444444446,
+      "lockCalls": 20,
+      "lockCallsPerBatch": 5,
+      "retries": 12,
+      "duplicates": 4,
+      "correct": false,
+      "billingAmount": 800,
+      "batchCount": 4,
+      "overlapBatches": 4
+    },
+    "queueBroken": {
+      "mode": "queue",
+      "batches": 4,
+      "workers": 2,
+      "ttlMs": 30000,
+      "batchMs": 45000,
+      "elapsedMs": 90000,
+      "throughputPerSec": 0.044444444444444446,
+      "lockCalls": 12,
+      "lockCallsPerBatch": 3,
+      "retries": 0,
+      "duplicates": 4,
+      "correct": false,
+      "billingAmount": 800,
+      "batchCount": 4,
+      "overlapBatches": 4
+    }
+  },
+  "checks": [
+    {
+      "name": "ttl_strictly_above_p99",
+      "ok": true
+    },
+    {
+      "name": "ttl_ratio_is_1_5",
+      "ok": true
+    },
+    {
+      "name": "old_ttl_below_p99",
+      "ok": true
+    },
+    {
+      "name": "renew_before_expiry",
+      "ok": true
+    },
+    {
+      "name": "renew_at_two_thirds",
+      "ok": true
+    },
+    {
+      "name": "reentrant_recognized",
+      "ok": true
+    },
+    {
+      "name": "settled_once",
+      "ok": true
+    },
+    {
+      "name": "replay_identical",
+      "ok": true
+    },
+    {
+      "name": "exit_release_ok",
+      "ok": true
+    },
+    {
+      "name": "cleanup_logged",
+      "ok": true
+    },
+    {
+      "name": "degrade_single_worker",
+      "ok": true
+    },
+    {
+      "name": "grab_fixed_correct",
+      "ok": true
+    },
+    {
+      "name": "queue_fixed_correct",
+      "ok": true
+    },
+    {
+      "name": "grab_broken_duplicates",
+      "ok": true
+    },
+    {
+      "name": "queue_broken_duplicates",
+      "ok": true
+    }
+  ],
+  "allPassed": true
+}
